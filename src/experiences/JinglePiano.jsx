@@ -142,15 +142,15 @@ export default function JinglePiano() {
       <div
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
-          gap: 8,
-          minHeight: 34,
-          padding: '6px 12px',
-          borderRadius: 12,
+          gap: 6,
+          minHeight: 38,
+          padding: '7px 12px',
+          borderRadius: 10,
           background: 'var(--surface-inset)',
           border: '1px solid var(--border-subtle)',
           marginBottom: 14,
-          overflow: 'hidden',
         }}
       >
         <span style={{ fontSize: 12, color: 'var(--text-muted)', marginRight: 6 }}>Notes:</span>

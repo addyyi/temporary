@@ -17,15 +17,19 @@ const SKIES = [
 export default function SnowGlobe() {
   const canvasRef = useRef(null);
   const shakeRef = useRef(0);
-  const flakesRef = useRef(
-    Array.from({ length: 95 }, () => ({
-      x: (Math.random() - 0.5) * 260,
-      y: (Math.random() - 0.5) * 240,
-      vx: (Math.random() - 0.5) * 16,
-      vy: 18 + Math.random() * 28,
-      r: 1.4 + Math.random() * 2.4,
-    }))
-  );
+  const flakesRef = useRef([]);
+
+  useEffect(() => {
+    if (flakesRef.current.length === 0) {
+      flakesRef.current = Array.from({ length: 95 }, () => ({
+        x: (Math.random() - 0.5) * 260,
+        y: (Math.random() - 0.5) * 240,
+        vx: (Math.random() - 0.5) * 16,
+        vy: 18 + Math.random() * 28,
+        r: 1.4 + Math.random() * 2.4,
+      }));
+    }
+  }, []);
 
   const [scene, setScene] = useState('cabin');
   const [sky, setSky] = useState(SKIES[0]);

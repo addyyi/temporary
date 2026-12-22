@@ -34,6 +34,10 @@ const SURPRISES = [
 export default function AdventModal({ onClose }) {
   const [opened, setOpened] = useState(() => loadData('advent_opened', []));
   const [selected, setSelected] = useState(null);
+  const [todayDay] = useState(() => {
+    const now = new Date();
+    return now.getMonth() === 11 ? Math.min(25, now.getDate()) : null;
+  });
 
   useEffect(() => {
     const onKey = (e) => {
@@ -55,16 +59,26 @@ export default function AdventModal({ onClose }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Advent Calendar">
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="December Advent Calendar"
+    >
       <div className="modal-card modal-wide" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h3>December Advent Calendar</h3>
             <p className="modal-sub">
-              Open any numbered door for a daily holiday fact, challenge, or cozy tip ({opened.length}/25 unlocked).
+              Open any door for a daily holiday fact, challenge, or cozy tip ({opened.length}/25 unlocked).
             </p>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close Advent Calendar">
+          <button
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Close December Advent Calendar"
+          >
             <X size={16} />
           </button>
         </div>
@@ -82,14 +96,16 @@ export default function AdventModal({ onClose }) {
           {Array.from({ length: 25 }, (_, i) => i + 1).map((day) => {
             const isOpen = opened.includes(day);
             const isActive = selected === day;
+            const isToday = day === todayDay;
             return (
               <button
                 key={day}
-                className={`advent-door ${isOpen ? 'opened' : ''} ${isActive ? 'active' : ''}`}
+                className={`advent-door ${isOpen ? 'opened' : ''} ${isActive ? 'active' : ''} ${isToday ? 'today' : ''}`}
                 onClick={() => openDay(day)}
+                aria-label={`Day ${day}${isToday ? ' (Today)' : ''}${isOpen ? ' (Opened)' : ''}`}
               >
                 <span className="advent-num">{day}</span>
-                {isOpen ? <Sparkles size={13} /> : <Gift size={13} opacity={0.55} />}
+                {isOpen ? <Sparkles size={13} /> : <Gift size={13} opacity={0.8} />}
               </button>
             );
           })}

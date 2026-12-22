@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Award,
   CalendarDays,
-  Command,
   Palette,
   Search,
   Sparkles,
   Trophy,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import SnowCanvas from './components/SnowCanvas';
 import CardArt from './components/CardArt';
@@ -43,8 +43,8 @@ import SecretSanta from './experiences/SecretSanta';
 
 const SNOW_LEVELS = [
   { label: 'Light', count: 28 },
-  { label: 'Cozy', count: 52 },
-  { label: 'Blizzard', count: 110 },
+  { label: 'Cozy', count: 50 },
+  { label: 'Blizzard', count: 105 },
   { label: 'Off', count: 0 },
 ];
 
@@ -52,6 +52,12 @@ const THEMES = [
   { id: 'pine', label: 'Alpine Pine' },
   { id: 'velvet', label: 'Warm Velvet' },
   { id: 'cedar', label: 'Nordic Night' },
+];
+
+const SECTION_META = [
+  { id: 'games', title: 'Arcade & Quizzes', subtitle: '3 interactive games with saved high scores', layout: 'arcade-grid-3' },
+  { id: 'create', title: 'Creative Studios & Music', subtitle: '4 hands-on labs to build, shake, and compose', layout: 'arcade-grid-2' },
+  { id: 'cozy', title: 'Cozy, Live & Party Tools', subtitle: '4 seasonal experiences for home and friends', layout: 'arcade-grid-2' },
 ];
 
 function getCountdown() {
@@ -70,8 +76,14 @@ function getCountdown() {
   };
 }
 
+function readHashId() {
+  if (typeof window === 'undefined') return null;
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  return GAMES.some((g) => g.id === raw) ? raw : null;
+}
+
 export default function App() {
-  const [activeId, setActiveId] = useState(null);
+  const [activeId, setActiveId] = useState(() => readHashId());
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [muted, setMutedState] = useState(isMuted());
@@ -86,9 +98,22 @@ export default function App() {
   const [showCmd, setShowCmd] = useState(false);
   const [toasts, setToasts] = useState([]);
 
+  const isMac = useMemo(
+    () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || ''),
+    []
+  );
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
+
   const theme = THEMES[themeIdx] || THEMES[0];
   const snow = SNOW_LEVELS[snowIdx] || SNOW_LEVELS[1];
   const rank = getRank(xp);
+
+  // Sync browser Back/Forward hash navigation
+  useEffect(() => {
+    const onHash = () => setActiveId(readHashId());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     document.body.setAttribute('data-theme', theme.id);
@@ -104,7 +129,6 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  // Achievement & XP live listeners
   useEffect(() => {
     const onAch = (e) => {
       const ach = e.detail;
@@ -125,7 +149,6 @@ export default function App() {
     };
   }, []);
 
-  // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -137,24 +160,26 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const refreshScores = () => setScores(getAllScores());
+  const refreshScores = useCallback(() => setScores(getAllScores()), []);
 
-  const toggleSound = () => {
-    const next = !muted;
-    setMuted(next);
-    setMutedState(next);
-    if (!next) sfx.click();
-  };
+  const toggleSound = useCallback(() => {
+    setMutedState((prev) => {
+      const next = !prev;
+      setMuted(next);
+      if (!next) sfx.click();
+      return next;
+    });
+  }, []);
 
-  const cycleTheme = () => {
+  const cycleTheme = useCallback(() => {
     sfx.click();
     setThemeIdx((i) => (i + 1) % THEMES.length);
-  };
+  }, []);
 
-  const cycleSnow = () => {
+  const cycleSnow = useCallback(() => {
     sfx.click();
     setSnowIdx((i) => (i + 1) % SNOW_LEVELS.length);
-  };
+  }, []);
 
   const activeGame = useMemo(
     () => GAMES.find((g) => g.id === activeId) || null,
@@ -174,19 +199,23 @@ export default function App() {
     });
   }, [category, query]);
 
-  const openExperience = (id) => {
+  const openExperience = useCallback((id) => {
     sfx.click();
     markVisited(id);
+    window.location.hash = `#/${id}`;
     setActiveId(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
-  const goHome = () => {
+  const goHome = useCallback(() => {
     sfx.click();
+    if (window.location.hash) {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
     setActiveId(null);
     refreshScores();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [refreshScores]);
 
   const handleCardMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -194,34 +223,62 @@ export default function App() {
     e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
 
+  const dismissToast = (tid) => {
+    setToasts((prev) => prev.filter((t) => t.tid !== tid));
+  };
+
+  const renderCard = (game) => {
+    const best = scores[game.id];
+    return (
+      <button
+        key={game.id}
+        id={`card-${game.id}`}
+        className="game-card"
+        onMouseMove={handleCardMove}
+        onClick={() => openExperience(game.id)}
+      >
+        <div className="game-art">
+          <CardArt id={game.id} />
+          <span className="game-badge">{game.badge}</span>
+        </div>
+        <div className="game-body">
+          <h3>{game.title}</h3>
+          <p className="game-desc">{game.description}</p>
+          <div className="game-meta">
+            {best != null ? (
+              <span className="best-score">
+                {game.scoreLabel || 'Best'}: {best}
+              </span>
+            ) : (
+              <span>{game.meta}</span>
+            )}
+            <span className="play-link">
+              Open <ArrowRight size={14} />
+            </span>
+          </div>
+        </div>
+      </button>
+    );
+  };
+
   const renderExperience = () => {
     switch (activeId) {
-      case 'gift-catcher':
-        return <GiftCatcher onScoreChange={refreshScores} />;
-      case 'rooftop-delivery':
-        return <RooftopDelivery onScoreChange={refreshScores} />;
-      case 'emoji-quiz':
-        return <EmojiQuiz onScoreChange={refreshScores} />;
-      case 'tree-decorator':
-        return <TreeDecorator />;
-      case 'snow-globe':
-        return <SnowGlobe />;
-      case 'gingerbread':
-        return <GingerbreadBuilder />;
-      case 'jingle-piano':
-        return <JinglePiano />;
-      case 'naughty-nice':
-        return <NaughtyNice />;
-      case 'santa-tracker':
-        return <SantaTracker />;
-      case 'cozy-fireplace':
-        return <CozyFireplace />;
-      case 'secret-santa':
-        return <SecretSanta />;
-      default:
-        return null;
+      case 'gift-catcher': return <GiftCatcher onScoreChange={refreshScores} />;
+      case 'rooftop-delivery': return <RooftopDelivery onScoreChange={refreshScores} />;
+      case 'emoji-quiz': return <EmojiQuiz onScoreChange={refreshScores} />;
+      case 'tree-decorator': return <TreeDecorator />;
+      case 'snow-globe': return <SnowGlobe />;
+      case 'gingerbread': return <GingerbreadBuilder />;
+      case 'jingle-piano': return <JinglePiano />;
+      case 'naughty-nice': return <NaughtyNice />;
+      case 'santa-tracker': return <SantaTracker />;
+      case 'cozy-fireplace': return <CozyFireplace />;
+      case 'secret-santa': return <SecretSanta />;
+      default: return null;
     }
   };
+
+  const showSectioned = category === 'all' && !query.trim();
 
   return (
     <>
@@ -231,7 +288,7 @@ export default function App() {
           <div className="topbar-inner">
             <button className="brand" onClick={goHome} aria-label="Noel Arcade home">
               <span className="brand-mark">
-                <Sparkles size={18} strokeWidth={2.2} />
+                <Sparkles size={17} strokeWidth={2.2} />
               </span>
               <span className="brand-text">
                 <span className="brand-name">Noel Arcade</span>
@@ -255,7 +312,7 @@ export default function App() {
                   sfx.click();
                   setShowAdvent(true);
                 }}
-                title="Open Advent Calendar"
+                aria-label="Open December Advent Calendar"
               >
                 <CalendarDays size={15} />
                 <span className="hide-mobile">Advent</span>
@@ -267,17 +324,17 @@ export default function App() {
                   sfx.click();
                   setShowTrophies(true);
                 }}
-                title="Trophies & Rank"
+                aria-label={`Open Holiday Trophies (${unlocked.length} unlocked)`}
               >
                 <Trophy size={15} color="#d9b166" />
                 <span>{unlocked.length}</span>
               </button>
 
               <button
-                className="icon-btn hide-mobile"
+                className="icon-btn"
                 onClick={cycleTheme}
                 title={`Theme: ${theme.label}`}
-                aria-label="Switch color theme"
+                aria-label={`Switch theme (current: ${theme.label})`}
               >
                 <Palette size={15} />
               </button>
@@ -285,10 +342,9 @@ export default function App() {
               <button
                 className="icon-btn hide-mobile"
                 onClick={() => setShowCmd(true)}
-                title="Quick Jump (Ctrl+K)"
+                aria-label="Open command palette"
               >
-                <Command size={14} />
-                <span className="kbd-hint">K</span>
+                <span className="kbd-hint">{shortcutLabel}</span>
               </button>
 
               <button
@@ -306,30 +362,32 @@ export default function App() {
           {!activeGame ? (
             <>
               <section className="hero">
-                <h1>Eleven festive worlds, one cozy arcade.</h1>
-                <p className="hero-sub">
-                  Play holiday mini-games with power-ups, decorate trees and gingerbread cottages,
-                  unlock daily Advent doors, earn trophies, and track Santa live across the globe.
-                </p>
-                <div className="hero-stats">
-                  <div className="hero-stat">
-                    <strong>{GAMES.length}</strong>
-                    <span>Experiences</span>
+                <div className="hero-top">
+                  <div className="hero-copy">
+                    <h1>Eleven festive worlds, one cozy arcade.</h1>
+                    <p className="hero-sub">
+                      Play holiday games with power-ups, build greeting cards and gingerbread
+                      cottages, open daily Advent doors, and follow Santa live across the globe.
+                    </p>
                   </div>
-                  <div className="stat-divider" />
-                  <div className="hero-stat">
-                    <strong>{unlocked.length}/10</strong>
-                    <span>Trophies</span>
-                  </div>
-                  <div className="stat-divider" />
-                  <div className="hero-stat">
-                    <strong>{xp} XP</strong>
-                    <span>{rank.title}</span>
-                  </div>
-                  <div className="stat-divider" />
-                  <div className="hero-stat">
-                    <strong>{countdown.days}d {countdown.hours}h</strong>
-                    <span>To Dec 25</span>
+
+                  <div className="hero-stats" aria-label="Arcade summary">
+                    <div className="hero-stat">
+                      <strong>{GAMES.length}</strong>
+                      <span>Experiences</span>
+                    </div>
+                    <div className="hero-stat">
+                      <strong>{unlocked.length}/10</strong>
+                      <span>Trophies</span>
+                    </div>
+                    <div className="hero-stat">
+                      <strong>{xp} XP</strong>
+                      <span>{rank.title}</span>
+                    </div>
+                    <div className="hero-stat">
+                      <strong>{countdown.days}d {countdown.hours}h</strong>
+                      <span>To Dec 25</span>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -353,7 +411,7 @@ export default function App() {
                 </div>
 
                 <div className="search-wrap">
-                  <Search size={15} />
+                  <Search size={15} className="search-icon" />
                   <input
                     type="search"
                     className="search-input"
@@ -362,6 +420,15 @@ export default function App() {
                     onChange={(e) => setQuery(e.target.value)}
                     aria-label="Search experiences"
                   />
+                  {query && (
+                    <button
+                      className="search-clear"
+                      onClick={() => setQuery('')}
+                      aria-label="Clear search"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -384,43 +451,27 @@ export default function App() {
                     Reset Filters
                   </button>
                 </div>
-              ) : (
-                <section className="arcade-grid" aria-label="Christmas games and studios">
-                  {filteredGames.map((game) => {
-                    const best = scores[game.id];
+              ) : showSectioned ? (
+                <div className="section-stack">
+                  {SECTION_META.map((sec) => {
+                    const secGames = GAMES.filter((g) => g.category === sec.id);
                     return (
-                      <button
-                        key={game.id}
-                        id={`card-${game.id}`}
-                        className="game-card"
-                        onMouseMove={handleCardMove}
-                        onClick={() => openExperience(game.id)}
-                      >
-                        <div className="game-art">
-                          <CardArt id={game.id} />
-                          <span className="game-badge">{game.badge}</span>
+                      <section key={sec.id} aria-labelledby={`sec-${sec.id}`}>
+                        <div className="hub-section-head">
+                          <h2 id={`sec-${sec.id}`}>{sec.title}</h2>
+                          <span>{sec.subtitle}</span>
                         </div>
-                        <div className="game-body">
-                          <div className="game-title-row">
-                            <h3>{game.title}</h3>
-                          </div>
-                          <p className="game-desc">{game.description}</p>
-                          <div className="game-meta">
-                            {best != null ? (
-                              <span className="best-score">
-                                {game.scoreLabel || 'Best'}: {best}
-                              </span>
-                            ) : (
-                              <span>{game.meta}</span>
-                            )}
-                            <span className="play-link">
-                              Open <ArrowRight size={14} />
-                            </span>
-                          </div>
-                        </div>
-                      </button>
+                        <div className={sec.layout}>{secGames.map(renderCard)}</div>
+                      </section>
                     );
                   })}
+                </div>
+              ) : (
+                <section
+                  className={filteredGames.length === 4 ? 'arcade-grid-2' : 'arcade-grid-3'}
+                  aria-label="Filtered Christmas experiences"
+                >
+                  {filteredGames.map(renderCard)}
                 </section>
               )}
             </>
@@ -429,7 +480,7 @@ export default function App() {
               <div className="view-header">
                 <div className="view-header-left">
                   <button className="back-btn" onClick={goHome}>
-                    <ArrowLeft size={15} /> All Games
+                    <ArrowLeft size={15} /> Back to Hub
                   </button>
                   <div className="view-title">
                     <h2>{activeGame.title}</h2>
@@ -443,9 +494,10 @@ export default function App() {
         </main>
 
         <footer className="footer">
-          Built for <strong>Christmas 2026</strong> · Noel Arcade runs entirely in your browser with
-          Web Audio sound effects, trophies & local progress. Press <strong>Ctrl+K</strong> to jump
-          anywhere.
+          <strong>Noel Arcade</strong> · Christmas 2026 · Saved locally with Web Audio synthesis.
+          <span className="hide-mobile">
+            {' '}Press <strong>{shortcutLabel}</strong> to jump anywhere.
+          </span>
         </footer>
       </div>
 
@@ -474,12 +526,19 @@ export default function App() {
         {toasts.map((t) => (
           <div key={t.tid} className="toast">
             <div className="toast-icon">
-              <Award size={16} />
+              <Award size={15} />
             </div>
             <div>
-              <div className="toast-title">Trophy Unlocked: {t.title}</div>
-              <div className="toast-sub">+{t.xp} XP added to your rank</div>
+              <div className="toast-title">{t.title}</div>
+              <div className="toast-sub">+{t.xp} XP unlocked</div>
             </div>
+            <button
+              className="toast-close"
+              onClick={() => dismissToast(t.tid)}
+              aria-label="Dismiss notification"
+            >
+              <X size={14} />
+            </button>
           </div>
         ))}
       </div>

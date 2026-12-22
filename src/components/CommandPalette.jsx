@@ -23,7 +23,7 @@ export default function CommandPalette({
   const items = useMemo(() => {
     const quick = [
       { id: '__advent', title: 'Open Advent Calendar', sub: '25 daily surprises', kind: 'Action', icon: Gift, run: onOpenAdvent },
-      { id: '__trophies', title: 'View Trophies & Rank', sub: 'Track XP & badges', kind: 'Action', icon: Trophy, run: onOpenTrophies },
+      { id: '__trophies', title: 'View Holiday Trophies & Rank', sub: 'Track XP & badges', kind: 'Action', icon: Trophy, run: onOpenTrophies },
       {
         id: '__sound',
         title: muted ? 'Unmute Sound Engine' : 'Mute Sound Engine',
@@ -35,7 +35,7 @@ export default function CommandPalette({
       {
         id: '__snow',
         title: `Snowfall Intensity: ${snowLevel}`,
-        sub: 'Cycle light / medium / blizzard / off',
+        sub: 'Cycle light / cozy / blizzard / off',
         kind: 'Setting',
         icon: Snowflake,
         run: onCycleSnow,
@@ -58,11 +58,9 @@ export default function CommandPalette({
         it.sub.toLowerCase().includes(term) ||
         it.kind.toLowerCase().includes(term)
     );
-  }, [q, muted, snowLevel, onClose, onSelectGame, onToggleSound, onCycleSnow, onOpenAdvent, onOpenTrophies]);
+  }, [q, muted, snowLevel, onSelectGame, onToggleSound, onCycleSnow, onOpenAdvent, onOpenTrophies]);
 
-  useEffect(() => {
-    setActiveIdx(0);
-  }, [q]);
+  const safeIdx = Math.min(activeIdx, Math.max(0, items.length - 1));
 
   useEffect(() => {
     const onKey = (e) => {
@@ -74,28 +72,37 @@ export default function CommandPalette({
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === 'Enter' && items[activeIdx]) {
-        items[activeIdx].run();
+      } else if (e.key === 'Enter' && items[safeIdx]) {
+        items[safeIdx].run();
         onClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [items, activeIdx, onClose]);
+  }, [items, safeIdx, onClose]);
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Command palette">
       <div className="cmd-card" onClick={(e) => e.stopPropagation()}>
         <div className="cmd-input-row">
-          <Search size={16} color="#828b85" />
+          <Search size={16} color="#9da6a0" />
           <input
             ref={inputRef}
             className="cmd-input"
             placeholder="Jump to a game, studio, or setting…"
+            aria-label="Search commands and experiences"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setActiveIdx(0);
+            }}
           />
-          <button className="icon-btn" style={{ height: 28, padding: '0 8px' }} onClick={onClose}>
+          <button
+            className="icon-btn"
+            style={{ height: 28, padding: '0 8px' }}
+            onClick={onClose}
+            aria-label="Close command palette"
+          >
             <X size={14} />
           </button>
         </div>
@@ -109,7 +116,7 @@ export default function CommandPalette({
               return (
                 <button
                   key={it.id}
-                  className={`cmd-item ${idx === activeIdx ? 'active' : ''}`}
+                  className={`cmd-item ${idx === safeIdx ? 'active' : ''}`}
                   onMouseEnter={() => setActiveIdx(idx)}
                   onClick={() => {
                     it.run();
@@ -121,7 +128,7 @@ export default function CommandPalette({
                     <div className="cmd-sub">{it.sub}</div>
                   </div>
                   <span className="cmd-kind">{it.kind}</span>
-                  <Icon size={14} color="#828b85" />
+                  <Icon size={14} color="#9da6a0" />
                 </button>
               );
             })

@@ -136,12 +136,12 @@ export default function SecretSanta() {
                       background: 'none',
                       border: 'none',
                       padding: 0,
-                      color: 'var(--text-muted)',
+                      color: 'var(--text-secondary)',
                       cursor: 'pointer',
                       display: 'grid',
                     }}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={14} />
                   </button>
                 </span>
               ))}
@@ -152,7 +152,7 @@ export default function SecretSanta() {
           </div>
         </div>
 
-        <div className="control-group">
+        <div className="control-group" style={{ display: 'flex', flexDirection: 'column', minHeight: 240 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
             <span className="field-label" style={{ margin: 0 }}>
               Reveal Envelopes
@@ -161,10 +161,12 @@ export default function SecretSanta() {
           </div>
 
           {pairs.length === 0 ? (
-            <p style={{ color: 'var(--text-secondary)', fontSize: 14, padding: '24px 0' }}>
-              Click <strong>Draw Secret Santa Pairs</strong> to shuffle the list. Nobody can ever
-              draw their own name.
-            </p>
+            <div style={{ flex: 1, display: 'grid', placeItems: 'center', textAlign: 'center', padding: '24px 12px' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 14, maxWidth: 300 }}>
+                Click <strong>Draw Secret Santa Pairs</strong> to shuffle the list. Nobody can ever
+                draw their own name.
+              </p>
+            </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {pairs.map((p, idx) => (

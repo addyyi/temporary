@@ -44,14 +44,20 @@ export default function EmojiQuiz({ onScoreChange }) {
 
   useEffect(() => {
     if (done || picked !== null) return;
-    if (timeLeft <= 0) {
-      setPicked(-1);
-      setStreak(0);
-      setHistory((h) => [...h, { prompt: current.prompt, correct: false, answer: current.options[current.answer] }]);
-      sfx.wrong();
-      return;
-    }
-    const timer = setTimeout(() => setTimeLeft((t) => t - 1), 1000);
+    const timer = setTimeout(() => {
+      if (timeLeft <= 1) {
+        setTimeLeft(0);
+        setPicked(-1);
+        setStreak(0);
+        setHistory((h) => [
+          ...h,
+          { prompt: current.prompt, correct: false, answer: current.options[current.answer] },
+        ]);
+        sfx.wrong();
+      } else {
+        setTimeLeft((t) => t - 1);
+      }
+    }, 1000);
     return () => clearTimeout(timer);
   }, [timeLeft, picked, done, current]);
 

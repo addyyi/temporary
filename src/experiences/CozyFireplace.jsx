@@ -22,12 +22,15 @@ export default function CozyFireplace() {
   // Timer tick
   useEffect(() => {
     if (!running) return;
-    if (secondsLeft <= 0) {
-      setRunning(false);
-      sfx.catchStar();
-      return;
-    }
-    const id = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    const id = setTimeout(() => {
+      if (secondsLeft <= 1) {
+        setSecondsLeft(0);
+        setRunning(false);
+        sfx.catchStar();
+      } else {
+        setSecondsLeft((s) => s - 1);
+      }
+    }, 1000);
     return () => clearTimeout(id);
   }, [running, secondsLeft]);
 
