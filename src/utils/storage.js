@@ -112,4 +112,28 @@ export function markVisited(gameId) {
     if (next.length >= 1) unlockAchievement('first_open');
     if (next.length >= 5) unlockAchievement('five_open');
   }
+  pushRecent(gameId);
+}
+
+export function getFavorites() {
+  return loadData('favorites', []);
+}
+
+export function toggleFavorite(gameId) {
+  const current = getFavorites();
+  const exists = current.includes(gameId);
+  const next = exists ? current.filter((id) => id !== gameId) : [gameId, ...current];
+  saveData('favorites', next);
+  return next;
+}
+
+export function getRecent() {
+  return loadData('recent', []);
+}
+
+export function pushRecent(gameId) {
+  const current = getRecent().filter((id) => id !== gameId);
+  const next = [gameId, ...current].slice(0, 6);
+  saveData('recent', next);
+  return next;
 }
