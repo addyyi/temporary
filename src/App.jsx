@@ -28,8 +28,10 @@ import CardArt from './components/CardArt';
 import AdventModal from './components/AdventModal';
 import AchievementsModal from './components/AchievementsModal';
 import CommandPalette from './components/CommandPalette';
+import MusicPlayer from './components/MusicPlayer';
 import { CATEGORIES, GAMES } from './data/games';
 import { isMuted, setMuted, sfx } from './utils/sound';
+import { syncMusicMute } from './utils/musicBox';
 import {
   getAllScores,
   getFavorites,
@@ -194,6 +196,7 @@ export default function App() {
     setMutedState((prev) => {
       const next = !prev;
       setMuted(next);
+      syncMusicMute(next);
       if (!next) sfx.click();
       return next;
     });
@@ -773,6 +776,8 @@ export default function App() {
           </div>
         ))}
       </div>
+
+      <MusicPlayer muted={muted} />
     </>
   );
 }
